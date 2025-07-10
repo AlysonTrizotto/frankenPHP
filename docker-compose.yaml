@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: estudo_franken_php
+    volumes:
+      - .:/app/estudo_franken_php
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      - DB_CONNECTION=pgsql
+      - DB_HOST=postgres-db
+      - DB_PORT=5436
+      - DB_DATABASE=api_db
+      - DB_USERNAME=postgres
+      - DB_PASSWORD=postgres
+    depends_on:
+      - postgres-db
+    networks:
+      - bank
+    ports:
+      - "8030:8030"
+    entrypoint: ./scripts/entrypoint.sh
+
+  postgres-db:
+    image: postgres:14-alpine
+    container_name: franken_postgres_db
+    environment:
+      POSTGRES_DB: api_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      PGPORT: 5436
+    ports:
+      - "5436:5436"
+    volumes:
+      - postgres-db-data:/var/lib/postgresql/data
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - bank
+
+volumes:
+  postgres-db-data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  bank:
+    external: true
+    driver: bridge
